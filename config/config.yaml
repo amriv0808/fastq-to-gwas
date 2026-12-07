@@ -1,0 +1,19 @@
+samples_tsv: "config/samples.tsv"
+mapping_tsv: "config/sample_id_mapping.tsv"
+
+reference:
+  fasta: "data/ref/Saccharomyces_cerevisiae.R64-1-1.dna.toplevel.fa"
+
+phenotypes:
+  matrix: "data/phenotypes/phenoMatrix_35ConditionsNormalizedByYPD.tab.gz"
+  trait: "YPDCAFEIN40"
+
+published_genotypes:
+  plink_prefix: "data/published_variants/1011GWAS_matrix"
+
+params:
+  threads: 4
+  min_qual: 30
+  min_dp: 5
+  maf: 0.05
+  geno_missing: 0.10

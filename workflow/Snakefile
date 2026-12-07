@@ -1,0 +1,119 @@
+import pandas as pd
+
+configfile: "config/config.yaml"
+
+samples_df = pd.read_csv(config["samples_tsv"], sep="\t").set_index("sample_id", drop=False)
+SAMPLES = samples_df.index.tolist()
+REF = config["reference"]["fasta"]
+
+rule all:
+    input:
+        "results/qc/multiqc_report.html",
+        "results/variants/cohort_filtered.vcf.gz",
+        "results/variants/cohort_filtered.vcf.gz.tbi"
+
+rule index_reference:
+    input:
+        REF
+    output:
+        fai = REF + ".fai",
+        bwt = REF + ".bwt"
+    shell:
+        """
+        samtools faidx {input}
+        bwa index {input}
+        """
+
+rule download_fastq:
+    output:
+        r1 = "data/raw/{sample}_1.fastq.gz",
+        r2 = "data/raw/{sample}_2.fastq.gz"
+    params:
+        url1 = lambda wc: samples_df.loc[wc.sample, "fastq_1_url"],
+        url2 = lambda wc: samples_df.loc[wc.sample, "fastq_2_url"]
+    shell:
+        """
+        mkdir -p data/raw
+        curl -L -C - --retry 20 --retry-all-errors --retry-delay 3 --speed-time 30 --speed-limit 10000 --progress-bar -o {output.r1} "{params.url1}"
+        curl -L -C - --retry 20 --retry-all-errors --retry-delay 3 --speed-time 30 --speed-limit 10000 --progress-bar -o {output.r2} "{params.url2}"
+        gzip -t {output.r1} && gzip -t {output.r2}
+        """
+
+rule fastqc:
+    input:
+        r1 = "data/raw/{sample}_1.fastq.gz",
+        r2 = "data/raw/{sample}_2.fastq.gz"
+    output:
+        html1 = "results/qc/fastqc/{sample}_1_fastqc.html",
+        zip1  = "results/qc/fastqc/{sample}_1_fastqc.zip",
+        html2 = "results/qc/fastqc/{sample}_2_fastqc.html",
+        zip2  = "results/qc/fastqc/{sample}_2_fastqc.zip"
+    threads: 2
+    shell:
+        """
+        mkdir -p results/qc/fastqc
+        fastqc -t {threads} -o results/qc/fastqc {input.r1} {input.r2}
+        """
+
+rule multiqc:
+    input:
+        expand("results/qc/fastqc/{sample}_{read}_fastqc.zip", sample=SAMPLES, read=[1, 2])
+    output:
+        "results/qc/multiqc_report.html"
+    shell:
+        """
+        multiqc results/qc/fastqc -o results/qc -f
+        """
+
+rule bwa_mem_sort:
+    input:
+        ref = REF,
+        bwt = REF + ".bwt",
+        fai = REF + ".fai",
+        r1  = "data/raw/{sample}_1.fastq.gz",
+        r2  = "data/raw/{sample}_2.fastq.gz"
+    output:
+        bam = "results/bam/{sample}.sorted.bam",
+        bai = "results/bam/{sample}.sorted.bam.bai"
+    threads: config["params"]["threads"]
+    shell:
+        """
+        mkdir -p results/bam
+        bwa mem -t {threads} -R "@RG\\tID:{wildcards.sample}\\tSM:{wildcards.sample}\\tPL:ILLUMINA" {input.ref} {input.r1} {input.r2} \
+            | samtools sort -@ {threads} -o {output.bam} -
+        samtools index {output.bam}
+        """
+
+rule call_variants:
+    input:
+        ref  = REF,
+        fai  = REF + ".fai",
+        bams = expand("results/bam/{sample}.sorted.bam", sample=SAMPLES),
+        bais = expand("results/bam/{sample}.sorted.bam.bai", sample=SAMPLES)
+    output:
+        vcf = "results/variants/cohort_raw.vcf.gz",
+        tbi = "results/variants/cohort_raw.vcf.gz.tbi"
+    threads: config["params"]["threads"]
+    shell:
+        """
+        mkdir -p results/variants
+        bcftools mpileup --threads {threads} -Ou -f {input.ref} -a FORMAT/DP,FORMAT/AD {input.bams} \
+            | bcftools call --threads {threads} -mv -Oz -o {output.vcf}
+        tabix -p vcf {output.vcf}
+        """
+
+rule filter_variants:
+    input:
+        vcf = "results/variants/cohort_raw.vcf.gz",
+        tbi = "results/variants/cohort_raw.vcf.gz.tbi"
+    output:
+        vcf = "results/variants/cohort_filtered.vcf.gz",
+        tbi = "results/variants/cohort_filtered.vcf.gz.tbi"
+    params:
+        qual = config["params"]["min_qual"],
+        dp   = config["params"]["min_dp"]
+    shell:
+        """
+        bcftools view -i 'QUAL>={params.qual} && INFO/DP>={params.dp}' -Oz -o {output.vcf} {input.vcf}
+        tabix -p vcf {output.vcf}
+        """

@@ -1,0 +1,22 @@
+name: gwas_yeast
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.10
+  - snakemake-minimal>=7.32
+  - graphviz
+  - fastp
+  - bwa
+  - samtools
+  - bcftools
+  - snpeff
+  - plink2
+  - pandas
+  - numpy
+  - scipy
+  - matplotlib
+  - seaborn
+  - wget
+  - curl
