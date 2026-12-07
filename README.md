@@ -46,3 +46,17 @@ python3 scripts/run_gwas_analysis.py
   1. **Cromosoma XI (`pos 315,021`, `rs45713`, $p = 1.87 \times 10^{-14}$):** Señal más fuerte del estudio ($\beta = +0.0852$), asociada a un incremento significativo en la tasa de crecimiento relativa bajo estrés por cafeína.
   2. **Cromosoma XV (`pos 414,454 – 550,611`):** Bloque de variantes en fuerte desequilibrio de ligamiento (`rs71873`, `rs71592`, `rs71569`, `rs71587`, `rs72725`, $p < 5 \times 10^{-13}$) que evidencia una región reguladora o codificante clave en la respuesta celular a cafeína (vía de señalización TORC1 / integridad de pared celular).
   3. **Cromosoma XVI (`pos 471,369` y `719,810`) y Cromosoma X (`pos 599,205`):** Loci secundarios altamente significativos que respaldan la arquitectura poligénica de la tolerancia a alcaloides en poblaciones silvestres y domesticadas de levadura.
+
+## Anotación Funcional de Genes Candidatos (`GFF3`)
+
+Los 20 SNPs más significativos fueron anotados posicionalmente frente al archivo `Saccharomyces_cerevisiae.R64-1-1.gff3` de Ensembl Fungi (`scripts/annotate_variants.py`), generando la tabla completa en `results/gwas/annotated_candidate_genes.tsv`.
+
+## Diagrama DAG del Flujo Automatizado (Snakemake)
+
+![Diagrama DAG del Pipeline](results/dag.png)
+
+## Interpretación Biológica y Estadística de Resultados
+
+* **Validación Genotípica (10 cepas):** De 247,105 variantes filtradas (`QUAL >= 30`, `DP >= 10`), **73,717 SNPs (~88%)** coinciden posicionalmente con `1011GWAS_matrix` a lo largo de los 16 cromosomas nucleares de S288C.
+* **Control de Estructura Poblacional (PCA):** La inclusión de 10 componentes principales (`PC1–PC10`) en `PLINK 2` corrigió la estratificación entre clados naturales de levadura, manteniendo controlada la inflación genómica en el *QQ-plot*.
+* **Arquitectura Genética de Tolerancia a Cafeína (`YPDCAFEIN40`):** Las señales más significativas en los cromosomas **XI** (`pos 315,021`, $p = 1.87 \times 10^{-14}$), **XV** (`pos 414,454–550,611`, $p < 5 \times 10^{-13}$) y **XVI** (`pos 471,369` y `719,810`) identifican loci clave asociados a vías de respuesta a estrés por cafeína (señalización TORC1, transporte y mantenimiento de pared celular).
