@@ -34,19 +34,6 @@ snakemake -s workflow/Snakefile --cores 4
 python3 scripts/run_gwas_analysis.py
 ```
 
-## Diagrama DAG del Flujo Automatizado (Snakemake)
-
-![Diagrama DAG del Pipeline](results/dag.png)
-
-## Interpretación Biológica y Estadística de Resultados
-
-* **Reproducibilidad y Llamado de Variantes:** A partir de 10 cepas naturales secuenciadas desde datos crudos (`FASTQ`), el flujo automatizado identificó 247,105 variantes de alta calidad (`QUAL >= 30`, `DP >= 10`), recuperando **73,717 de los 83,794 SNPs (~88%)** presentes en la matriz poblacional publicada (`1011GWAS_matrix`), lo que valida la precisión del alineamiento contra el genoma de referencia S288C (16 cromosomas nucleares) incluso en cepas de baja cobertura.
-* **Control de Estructura Poblacional (PCA y QQ-Plot):** La inclusión de los primeros 10 componentes principales (`PC1–PC10`) como covariables en `PLINK 2` controló eficazmente la estratificación genética entre clados de *Saccharomyces cerevisiae*, evitando falsos positivos a lo largo del genoma y mostrando desviación únicamente en la cola superior asociada a señales reales.
-* **Loci Asociados a Tolerancia a Cafeína (`YPDCAFEIN40`):** Se detectaron múltiples variantes que superan ampliamente el umbral de significancia de Bonferroni ($p < 6.0 \times 10^{-7}$), destacando tres regiones genómicas principales:
-  1. **Cromosoma XI (`pos 315,021`, `rs45713`, $p = 1.87 \times 10^{-14}$):** Señal más fuerte del estudio ($\beta = +0.0852$), asociada a un incremento significativo en la tasa de crecimiento relativa bajo estrés por cafeína.
-  2. **Cromosoma XV (`pos 414,454 – 550,611`):** Bloque de variantes en fuerte desequilibrio de ligamiento (`rs71873`, `rs71592`, `rs71569`, `rs71587`, `rs72725`, $p < 5 \times 10^{-13}$) que evidencia una región reguladora o codificante clave en la respuesta celular a cafeína (vía de señalización TORC1 / integridad de pared celular).
-  3. **Cromosoma XVI (`pos 471,369` y `719,810`) y Cromosoma X (`pos 599,205`):** Loci secundarios altamente significativos que respaldan la arquitectura poligénica de la tolerancia a alcaloides en poblaciones silvestres y domesticadas de levadura.
-
 ## Anotación Funcional de Genes Candidatos (`GFF3`)
 
 Los 20 SNPs más significativos fueron anotados posicionalmente frente al archivo `Saccharomyces_cerevisiae.R64-1-1.gff3` de Ensembl Fungi (`scripts/annotate_variants.py`), generando la tabla completa en `results/gwas/annotated_candidate_genes.tsv`.
